@@ -62,8 +62,55 @@ export function partyShake(ms = 2400) {
   window.setTimeout(() => document.body.classList.remove("party-mode"), ms);
 }
 
+let jumping = false;
+
+/**
+ * Jump to a section. Page snapping (scroll-snap-stop: always) makes phones stop a
+ * long smooth scroll after one page, so we do a quick fade-to-black "cut":
+ * snapping is switched off, we jump instantly, then snapping comes back.
+ * This also avoids triggering every episode's song on the way past.
+ */
 export function scrollToId(id: string) {
   const el = document.getElementById(id);
-  if (!el) return;
-  el.scrollIntoView({ behavior: reduced() ? "auto" : "smooth", block: "start" });
+  if (!el || jumping) return;
+  jumping = true;
+  const html = document.documentElement;
+
+  const targetY = () => (id === "home" ? 0 : Math.max(0, el.getBoundingClientRect().top + window.scrollY));
+  const land = () => {
+    html.style.scrollSnapType = "none";
+    html.style.scrollBehavior = "auto";
+    window.scrollTo(0, targetY());
+  };
+
+  const jump = () => {
+    land();
+    // Phones resize the viewport when the address bar re-appears (especially at the
+    // very top). Wait for that to settle before re-enabling snapping, then make sure
+    // we're still exactly on the target page — otherwise the browser can re-snap to
+    // the next page (e.g. Home landing on Memories).
+    window.setTimeout(() => {
+      land();
+      html.style.scrollSnapType = "";
+      html.style.scrollBehavior = "";
+      window.setTimeout(() => {
+        if (Math.abs(el.getBoundingClientRect().top) > 2) {
+          land();
+          requestAnimationFrame(() => {
+            html.style.scrollSnapType = "";
+            html.style.scrollBehavior = "";
+          });
+        }
+        jumping = false;
+      }, 120);
+    }, 350);
+  };
+
+  if (reduced()) return jump();
+
+  const curtain = document.createElement("div");
+  curtain.className = "jump-curtain";
+  document.body.appendChild(curtain);
+  window.setTimeout(jump, 180); // jump while the screen is black
+  curtain.addEventListener("animationend", () => curtain.remove(), { once: true });
 }

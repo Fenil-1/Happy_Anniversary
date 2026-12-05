@@ -131,6 +131,22 @@ section[id] {
   100% { opacity: 0; }
 }
 
+/* ─── Section jump "cut" (menu navigation) ──────────────────────── */
+.jump-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 85;
+  background: #080808;
+  pointer-events: none;
+  animation: jump-cut 0.85s ease-in-out forwards;
+}
+@keyframes jump-cut {
+  0% { opacity: 0; }
+  20% { opacity: 1; }
+  80% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
 /* ─── Breaking news label ───────────────────────────────────────── */
 .breaking {
   animation: breaking 1s steps(2) infinite;
