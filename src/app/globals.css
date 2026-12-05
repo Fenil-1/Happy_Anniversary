@@ -1,0 +1,285 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #080808;
+  --color-ink-2: #111111;
+  --color-ink-3: #1a1a1a;
+  --color-gold: #d4af37;
+  --color-gold-bright: #ffd700;
+  --color-purple: #a855f7;
+  --color-pink: #ff2d75;
+  --color-cream: #f5f5f5;
+  --color-muted: #999999;
+
+  --font-display: var(--font-anton), "Impact", sans-serif;
+  --font-sans: var(--font-inter), system-ui, sans-serif;
+  --font-serif: var(--font-playfair), Georgia, serif;
+}
+
+:root {
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --player-h: 64px;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* One swipe / wheel notch = one page */
+  scroll-snap-type: y mandatory;
+  background: var(--color-ink);
+  color-scheme: dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  background: var(--color-ink);
+  color: var(--color-cream);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+::selection {
+  background: var(--color-gold);
+  color: var(--color-ink);
+}
+
+section[id] {
+  scroll-margin-top: 0;
+}
+
+/* A full-screen "page". Every page snaps; scroll-snap-stop stops fast swipes from skipping pages. */
+.snap-page {
+  position: relative;
+  min-height: 100svh;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+/* Content area that stays clear of the floating nav (top) and music player (bottom). */
+.page-pad {
+  padding-top: calc(var(--safe-top) + 72px);
+  padding-bottom: calc(var(--safe-bottom) + var(--player-h) + 28px);
+}
+
+/* ─── Gold text + borders ─────────────────────────────────────────── */
+.text-gold-gradient {
+  background: linear-gradient(100deg, #8a6d1d 0%, #d4af37 22%, #fff3b0 45%, #ffd700 55%, #d4af37 75%, #8a6d1d 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 6s linear infinite;
+}
+.text-neon-gradient {
+  background: linear-gradient(90deg, #ff2d75, #a855f7, #22d3ee, #ffd700, #ff2d75);
+  background-size: 300% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shine 4s linear infinite;
+}
+@keyframes shine {
+  to {
+    background-position: -200% center;
+  }
+}
+
+.gold-border {
+  position: relative;
+  border: 1px solid rgb(212 175 55 / 0.35);
+  box-shadow:
+    0 0 0 1px rgb(0 0 0 / 0.6),
+    0 0 24px -6px rgb(212 175 55 / 0.35),
+    inset 0 0 30px -18px rgb(255 215 0 / 0.4);
+}
+
+.glow-gold {
+  box-shadow: 0 0 30px -4px rgb(255 215 0 / 0.55), 0 0 80px -20px rgb(212 175 55 / 0.6);
+}
+
+/* ─── Film grain ─────────────────────────────────────────────────── */
+.grain {
+  pointer-events: none;
+  position: fixed;
+  inset: -50%;
+  z-index: 60;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  animation: grain 1.2s steps(6) infinite;
+}
+@keyframes grain {
+  0% { transform: translate(0, 0); }
+  20% { transform: translate(-5%, 3%); }
+  40% { transform: translate(4%, -6%); }
+  60% { transform: translate(-3%, 5%); }
+  80% { transform: translate(6%, 2%); }
+  100% { transform: translate(0, 0); }
+}
+
+/* ─── Camera flash ───────────────────────────────────────────────── */
+.camera-flash {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  background: #fff;
+  pointer-events: none;
+  animation: flash 0.55s ease-out forwards;
+}
+@keyframes flash {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+/* ─── Breaking news label ───────────────────────────────────────── */
+.breaking {
+  animation: breaking 1s steps(2) infinite;
+}
+@keyframes breaking {
+  50% { background: #fff; color: #e00; }
+}
+
+/* ─── Marquee ───────────────────────────────────────────────────── */
+.marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+}
+@keyframes marquee {
+  to { transform: translateX(-50%); }
+}
+
+/* ─── Light streaks ─────────────────────────────────────────────── */
+.streak {
+  position: absolute;
+  height: 2px;
+  width: 60vw;
+  background: linear-gradient(90deg, transparent, rgb(255 215 0 / 0.9), transparent);
+  filter: blur(1px);
+  opacity: 0;
+  animation: streak 5s ease-in-out infinite;
+}
+@keyframes streak {
+  0% { transform: translateX(-120%) rotate(-12deg); opacity: 0; }
+  10% { opacity: 1; }
+  40% { transform: translateX(220%) rotate(-12deg); opacity: 0; }
+  100% { opacity: 0; transform: translateX(220%) rotate(-12deg); }
+}
+
+/* ─── Ken Burns ─────────────────────────────────────────────────── */
+.kenburns-in { animation: kb-in 5s ease-out forwards; }
+.kenburns-left { animation: kb-left 5s ease-out forwards; }
+.kenburns-up { animation: kb-up 5s ease-out forwards; }
+@keyframes kb-in { from { transform: scale(1.02); } to { transform: scale(1.18); } }
+@keyframes kb-left { from { transform: scale(1.15) translateX(3%); } to { transform: scale(1.15) translateX(-3%); } }
+@keyframes kb-up { from { transform: scale(1.15) translateY(3%); } to { transform: scale(1.2) translateY(-3%); } }
+.paused, .paused * { animation-play-state: paused !important; }
+
+/* ─── Equalizer ─────────────────────────────────────────────────── */
+.eq-bar {
+  transform-origin: bottom;
+  animation: eq 0.9s ease-in-out infinite alternate;
+}
+@keyframes eq {
+  0% { transform: scaleY(0.15); }
+  50% { transform: scaleY(1); }
+  100% { transform: scaleY(0.35); }
+}
+
+/* ─── Dhol bounce ───────────────────────────────────────────────── */
+.dhol-beat { animation: dhol 0.6s ease-in-out infinite; }
+@keyframes dhol {
+  0%, 100% { transform: scale(1) rotate(-6deg); }
+  20% { transform: scale(1.12) rotate(-6deg); }
+}
+
+/* ─── Disco beams ───────────────────────────────────────────────── */
+.beam {
+  position: absolute;
+  top: -10%;
+  width: 26vmax;
+  height: 140%;
+  transform-origin: top center;
+  filter: blur(14px);
+  mix-blend-mode: screen;
+  animation: beam 4s ease-in-out infinite alternate;
+}
+@keyframes beam {
+  from { transform: rotate(-28deg); }
+  to { transform: rotate(28deg); }
+}
+
+/* ─── Party mode (dance break) ─────────────────────────────────── */
+.party-mode main {
+  animation: shake 0.25s linear 8, huey 2.4s linear;
+}
+@keyframes shake {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-3px, 2px); }
+  50% { transform: translate(3px, -2px); }
+  75% { transform: translate(-2px, -3px); }
+}
+@keyframes huey {
+  0% { filter: hue-rotate(0deg) saturate(1); }
+  50% { filter: hue-rotate(180deg) saturate(1.6); }
+  100% { filter: hue-rotate(360deg) saturate(1); }
+}
+
+/* ─── Polaroid ──────────────────────────────────────────────────── */
+.polaroid {
+  background: #f4f1ea;
+  padding: 10px 10px 44px;
+  box-shadow: 0 20px 40px -12px rgb(0 0 0 / 0.8);
+}
+
+/* hide scrollbar on horizontal strips */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { scrollbar-width: none; }
+
+input[type="range"].range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 20px;
+}
+input[type="range"].range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: linear-gradient(to right, #ffd700 var(--pct, 0%), rgb(255 255 255 / 0.15) var(--pct, 0%));
+}
+input[type="range"].range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  height: 14px;
+  width: 14px;
+  margin-top: -5px;
+  border-radius: 9999px;
+  background: #ffd700;
+  box-shadow: 0 0 10px #ffd700;
+}
+input[type="range"].range::-moz-range-track {
+  height: 4px;
+  border-radius: 9999px;
+  background: rgb(255 255 255 / 0.15);
+}
+input[type="range"].range::-moz-range-progress {
+  height: 4px;
+  border-radius: 9999px;
+  background: #ffd700;
+}
+input[type="range"].range::-moz-range-thumb {
+  height: 14px;
+  width: 14px;
+  border: 0;
+  border-radius: 9999px;
+  background: #ffd700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+  .grain { display: none; }
+}
