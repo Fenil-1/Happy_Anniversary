@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import { Music2, Pause, Play } from "lucide-react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { getPhoto } from "@/data/photos";
 import { getSong } from "@/data/songs";
 import { funnyVideos } from "@/data/videos";
@@ -128,13 +128,30 @@ function ExhibitPage({ ex, photo, i, ids }: { ex: Exhibit; photo: Photo; i: numb
 
 function VideoPage({ v }: { v: FunnyVideo }) {
   const ref = useRef<HTMLVideoElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
   const resume = useRef<(() => void) | null>(null);
+  const retried = useRef(false);
   const [playing, setPlaying] = useState(false);
+  const [started, setStarted] = useState(false);
+  const [hint, setHint] = useState<string>();
   const [failed, setFailed] = useState(false);
   const { duckForVideo } = useAudioPlayer();
 
+  // Pause only when the page has fully left the screen (not on tiny snap nudges).
+  useEffect(() => {
+    const el = pageRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => {
+      if (!e.isIntersecting) ref.current?.pause();
+    });
+    io.observe(el);
+    return () => io.disconnect();
+  }, []);
+
   const onPlay = () => {
     setPlaying(true);
+    setStarted(true);
+    setHint(undefined);
     if (v.hasOwnAudio && !resume.current) resume.current = duckForVideo();
   };
   const onStop = () => {
@@ -143,42 +160,84 @@ function VideoPage({ v }: { v: FunnyVideo }) {
     resume.current = null;
   };
 
+  const start = () => {
+    const el = ref.current;
+    if (!el) return;
+    setFailed(false);
+    setHint(undefined);
+    const p = el.play();
+    if (!p) return;
+    p.catch((e: DOMException) => {
+      // A refused/interrupted play() is not a broken file — let the user tap again.
+      if (e?.name === "NotAllowedError") setHint("Tap once more to play 🔊");
+      else if (e?.name !== "AbortError") setHint("Tap to try again");
+    });
+  };
+
+  // Real media errors only. Retry the network load once before giving up.
+  const onError = () => {
+    const el = ref.current;
+    if (el && !retried.current) {
+      retried.current = true;
+      el.load();
+      return;
+    }
+    setFailed(true);
+  };
+
   return (
-    <div className="snap-page flex h-[100svh] flex-col overflow-hidden">
+    <div ref={pageRef} className="snap-page flex h-[100svh] flex-col overflow-hidden">
       <motion.figure
         initial={{ opacity: 0, y: 30 }}
         whileInView={{ opacity: 1, y: 0 }}
-        viewport={{ amount: 0.5 }}
-        onViewportLeave={() => ref.current?.pause()}
+        viewport={{ amount: 0.5, once: true }}
         transition={{ duration: 0.6 }}
         className="page-pad flex min-h-0 flex-1 flex-col items-center px-4"
       >
         <p className="font-mono text-[10px] uppercase tracking-[0.3em] text-pink">Exhibit E · Video Evidence</p>
         <div className="relative mt-3 aspect-[9/16] min-h-0 max-w-full flex-1 overflow-hidden rounded-[1.75rem] border-4 border-ink-3 bg-black ring-1 ring-gold/30">
-          {failed ? (
-            <div className="grid h-full place-items-center p-6 text-center text-sm text-muted">This video couldn&apos;t load. Check public/videos.</div>
-          ) : (
-            <video
-              ref={ref}
-              src={v.src}
-              poster={v.poster}
-              playsInline
-              controls={playing}
-              preload="metadata"
-              className="h-full w-full object-cover"
-              onPlay={onPlay}
-              onPause={onStop}
-              onEnded={onStop}
-              onError={() => setFailed(true)}
-            />
+          <video
+            ref={ref}
+            poster={v.poster}
+            playsInline
+            controls={started}
+            preload="metadata"
+            className="h-full w-full object-cover"
+            onPlay={onPlay}
+            onPause={onStop}
+            onEnded={onStop}
+            onError={onError}
+          >
+            <source src={v.src} type="video/mp4" onError={onError} />
+          </video>
+
+          {failed && (
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-black/80 p-6 text-center text-sm text-cream/80">
+              <p>The video is being shy. Check your connection and try again.</p>
+              <button
+                onClick={() => {
+                  retried.current = false;
+                  setFailed(false);
+                  ref.current?.load();
+                  start();
+                }}
+                className="rounded-full bg-gold-bright px-5 py-2.5 font-display uppercase tracking-wider text-ink"
+              >
+                Retry
+              </button>
+              <a href={v.src} target="_blank" rel="noreferrer" className="text-xs uppercase tracking-widest text-gold underline">
+                Open the video directly
+              </a>
+            </div>
           )}
-          {!playing && !failed && (
-            <button onClick={() => void ref.current?.play().catch(() => setFailed(true))} className="absolute inset-0 grid place-items-center bg-black/30" aria-label={`Play ${v.title}`}>
+
+          {!started && !failed && (
+            <button onClick={start} className="absolute inset-0 grid place-items-center bg-black/30" aria-label={`Play ${v.title}`}>
               <span className="grid h-20 w-20 place-items-center rounded-full bg-gold-bright text-ink shadow-[0_0_40px_#ffd700]">
                 <Play className="ml-1 h-8 w-8" fill="currentColor" />
               </span>
               <span className="absolute left-4 top-4 rounded-full bg-[#e00] px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-white">● Rec</span>
-              <span className="absolute bottom-4 left-0 right-0 text-center text-[11px] uppercase tracking-widest text-cream/80">Sound on 🔊</span>
+              <span className="absolute bottom-4 left-0 right-0 text-center text-[11px] uppercase tracking-widest text-cream/80">{hint ?? "Sound on 🔊"}</span>
             </button>
           )}
         </div>
